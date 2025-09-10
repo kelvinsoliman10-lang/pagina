@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>ZUB4ST4 Overlay</title>
+<style>
+    html, body {
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        height: 100%;
+        width: 100%;
+        font-family: 'Arial', sans-serif;
+        background: black;
+        color: white;
+    }
+
+    body {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        position: relative;
+    }
+
+    /* Marco RGB dinámico */
+    #marco {
+        position: absolute;
+        top: 0; left: 0; right: 0; bottom: 0;
+        border: 20px solid red;
+        box-sizing: border-box;
+        animation: rgbBorder 5s linear infinite;
+    }
+
+    @keyframes rgbBorder {
+        0% { border-color: red; }
+        25% { border-color: green; }
+        50% { border-color: blue; }
+        75% { border-color: yellow; }
+        100% { border-color: red; }
+    }
+
+    #overlayContent {
+        z-index: 10;
+        text-align: center;
+    }
+
+    #titulo {
+        font-size: 4em;
+        font-weight: bold;
+        margin-bottom: 20px;
+        animation: glow 1.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes glow {
+        0% { text-shadow: 0 0 10px #fff; }
+        50% { text-shadow: 0 0 30px #0ff; }
+        100% { text-shadow: 0 0 10px #fff; }
+    }
+
+    #cronometro {
+        font-size: 6em;
+        margin-bottom: 20px;
+        position: relative;
+    }
+
+    /* Top 3 */
+    #top3 {
+        display: flex;
+        justify-content: center;
+        gap: 30px;
+    }
+
+    .jugador {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        font-size: 1.5em;
+        position: relative;
+    }
+
+    .jugador img {
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        border: 3px solid #fff;
+        margin-bottom: 10px;
+    }
+
+    .corona {
+        position: absolute;
+        top: -20px;
+        font-size: 2em;
+        animation: bounce 1s infinite alternate;
+    }
+
+    .medalla {
+        position: absolute;
+        top: -10px;
+        font-size: 1.5em;
+        animation: bounce 1s infinite alternate;
+    }
+
+    @keyframes bounce {
+        0% { transform: translateY(0); }
+        100% { transform: translateY(-10px); }
+    }
+
+    /* Controles privados */
+    #controles {
+        position: absolute;
+        right: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        background: rgba(0,0,0,0.6);
+        padding: 10px;
+        border-radius: 10px;
+        z-index: 20;
+    }
+
+    #controles input[type="number"] {
+        width: 60px;
+    }
+
+    button {
+        padding: 8px 12px;
+        font-size: 1em;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        background: #0ff;
+        color: black;
+        font-weight: bold;
+    }
+
+    button:hover {
+        background: #0aa;
+        color: white;
+    }
+
+    /* Emoji animado */
+    .emoji {
+        position: absolute;
+        font-size: 2em;
+        animation: subir 3s linear infinite;
+    }
+
+    @keyframes subir {
+        0% { transform: translateY(0); opacity: 1; }
+        100% { transform: translateY(-200px); opacity: 0; }
+    }
+</style>
+</head>
+<body>
+
+<div id="marco"></div>
+
+<div id="overlayContent">
+    <div id="titulo">ZUB4ST4</div>
+    <div id="cronometro">00:00</div>
+    <div id="top3"></div>
+</div>
+
+<div id="controles">
+    <label>Minutos: <input type="number" id="tiempoInput" min="1" max="60" value="5"></label>
+    <button onclick="iniciar()">Iniciar</button>
+    <button onclick="pausar()">Pausar</button>
+    <button onclick="reiniciar()">Reiniciar</button>
+</div>
+
+<script>
+let ws = new WebSocket('ws://localhost:8080'); // Conecta al bot.js
+let tiempo = 0;
+let cronometroInterval = null;
+
+ws.onmessage = (event) => {
+    const msg = JSON.parse(event.data);
+
+    if (msg.type === 'tiempo') {
+        tiempo = msg.tiempoRestante;
+        actualizarCronometro();
+    }
+
+    if (msg.type === 'ranking') {
+        mostrarTop3(msg.topDonadores);
+    }
+
+    if (msg.type === 'finalizado') {
+        mostrarTop3(msg.topDonadores);
+        animarGanador(msg.topDonadores[0]);
+    }
+
+    i
